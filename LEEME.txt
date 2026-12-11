@@ -1,0 +1,7 @@
+APTIM V5 — SENAMHI
+1. Subir el contenido de esta carpeta a GitHub, con index.html y api/ en la raíz.
+2. Importar repositorio a Vercel (Framework preset: Other, sin comando de build).
+3. Settings > Environment Variables: SENAMHI_API_KEY = clave oficial. No publicar la clave en GitHub.
+4. Si SENAMHI requiere IP autorizada, gestionar salida con IP fija y autorización antes de usar Vercel.
+5. Deploy o Redeploy. Abrir https://TU-PROYECTO.vercel.app/api/weather para diagnóstico y luego la raíz.
+No funciona automáticamente abriendo index.html desde el disco. Consulta cada 15 min; observaciones horarias. Selección por distancia a coordenada referencial de Pisco (radio 50 km), estaciones automáticas reportando en Ica. Ventana de 2 horas propuesta, no estándar APTIM. Se interpreta fecha/hora de estación como hora peruana, pendiente confirmación con proveedor. No sustituye medición local ni TGBH. Controles preliminares sujetos a validación del procedimiento APTIMP-HS-PR-100600. No se ha probado acceso real sin credencial.
