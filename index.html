@@ -1,3 +1,232 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>APTIM · Índice de calor</title><style>*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#193446;font:16px system-ui,sans-serif}header{background:#10374d;color:white;padding:22px}header b{font-size:29px;letter-spacing:3px}header h1{font-size:23px;margin:12px 0 4px}main{max-width:850px;margin:auto;padding:16px}section{background:white;border:1px solid #dce5eb;border-radius:14px;padding:20px;margin:12px 0}small{color:#526777;line-height:1.5}header small{color:#c5e5e8}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metric{background:#f4f7f9;padding:16px;border-radius:10px}.metric strong{display:block;font-size:30px;margin-top:5px}.hero{text-align:center;border-top:7px solid var(--risk,#8495a0)}.hero strong{font-size:64px;display:block;color:var(--risk,#526777)}.hero h2{color:var(--risk,#526777);margin:0}.scale{display:flex;gap:3px;margin:20px 0 8px}.scale div{flex:1;height:12px;border-radius:3px;position:relative}.scale .active:after{content:'▼';position:absolute;top:-19px;left:45%;color:#192f3d}.legend{display:flex;justify-content:space-between;font-size:10px;gap:4px}button,input{font:inherit;border-radius:8px;padding:10px;border:1px solid #cad7df}input{width:100%;margin-top:5px}button{background:#006d79;color:white;border:0;cursor:pointer}button:disabled{opacity:.5}label{display:block;font-size:13px}input[type=checkbox]{width:auto}li{margin:9px 0}h2{font-size:19px;margin:0 0 12px}.note{font-size:12px;line-height:1.6}details{margin-top:12px}summary{cursor:pointer}a{color:#006d79}@media(max-width:430px){.metric strong{font-size:25px}.hero strong{font-size:53px}}</style></head><body><header><b>APTIM</b><h1>Índice de calor efectivo · Planta Pisco</h1><small>HSE · Parada de planta 2027 · V5.0 · SENAMHI</small></header><main><section><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Condiciones meteorológicas</h2><button id="refresh">Actualizar</button></div><p class="note">Observaciones SENAMHI · Pisco (-13.71, -76.20) · <a href="/api/weather" target="_blank">Diagnóstico API</a></p><small id="status" role="status">Consultando datos meteorológicos…</small><div class="grid" style="margin-top:14px"><div class="metric">Temperatura<strong id="temp">—</strong></div><div class="metric">Humedad relativa<strong id="rh">—</strong></div></div><details><summary>Ingresar medición local</summary><div class="grid"><label>Temperatura °C<input id="mt" type="number" min="-20" max="60" step="0.1"></label><label>Humedad %<input id="mr" type="number" min="0" max="100" step="0.1"></label></div><button id="manual" style="margin-top:10px">Aplicar medición</button></details></section><section class="hero" id="hero"><small>ÍNDICE DE CALOR EFECTIVO</small><strong id="value">—</strong><h2 id="level">Sin datos</h2><p id="base"></p><label><input type="checkbox" id="sun"> Exposición directa al sol (estimación conservadora +8,3 °C)</label><div class="scale" id="scale"></div><div class="legend"><span>Sin alerta</span><span>Precaución</span><span>Extrema</span><span>Peligro</span><span>Extremo</span></div><small>Escala meteorológica NOAA/NWS, no límites de exposición APTIM.</small></section><section><h2>Controles recomendados · HSE APTIM</h2><ul id="controls"><li>Sin datos: verificar las condiciones en campo antes de evaluar.</li></ul><p><b>Ante síntomas de estrés térmico:</b> retirar de la exposición, informar a supervisión HSE y activar respuesta médica según gravedad. Ante confusión, desmayo o sospecha de golpe de calor, activar emergencia y enfriar inmediatamente.</p></section><section class="note"><b>Base documental y alcance</b><p>Plan HSE Parada Pisco 2027, §6.6.2.1.6–8: hidratación, recuperación, monitoreo y restricciones por síntomas. APTIMP-HS-PR-201700: peligros térmicos en espacios confinados. APTIMP-HS-PR-100600: original pendiente de revisión; controles por nivel propuestos, no tabla corporativa aprobada.</p><p>Fuente automática: SENAMHI, API de interoperabilidad v1.4.0. Requiere credencial autorizada en servidor. No representa una medición en planta. Índice de calor: <a href="https://www.wpc.ncep.noaa.gov/html/heatindex_equation.shtml">NOAA/NWS</a>. El ajuste solar representa un escenario conservador, no una medición. No reemplaza TGBH, ATS ni permisos. Prototipo no controlado.</p></section></main><script>const $=x=>document.getElementById(x);let data=null,manualMode=false,seq=0;function hi(t,r){let T=t*1.8+32,H=.5*(T+61+(T-68)*1.2+r*.094);H=(H+T)/2;if(H>=80){H=-42.379+2.04901523*T+10.14333127*r-.22475541*T*r-.00683783*T*T-.05481717*r*r+.00122874*T*T*r+.00085282*T*r*r-.00000199*T*T*r*r;if(r<13&&T>=80&&T<=112)H-=(13-r)/4*Math.sqrt((17-Math.abs(T-95))/17);if(r>85&&T>=80&&T<=87)H+=(r-85)/10*(87-T)/5}return H}
-const levels=['Sin alerta en escala NOAA','Precaución','Precaución extrema','Peligro','Peligro extremo'],colors=['#39805e','#977600','#c16b10','#bd3026','#81233f'];function render(){let k=-1; if(data){let h=(hi(data.t,data.r)-32)/1.8,e=h+($('sun').checked?8.3:0),f=e*1.8+32;k=f>=125?4:f>=103?3:f>=90?2:f>=80?1:0;$('temp').textContent=data.t.toFixed(1)+' °C';$('rh').textContent=data.r.toFixed(0)+' %';$('value').textContent=e.toFixed(1)+' °C';$('level').textContent=levels[k];$('base').textContent='Índice a la sombra: '+h.toFixed(1)+' °C';$('hero').style.setProperty('--risk',colors[k]);let list=['Mantener agua potable y zonas de recuperación disponibles.','Informar al personal sobre síntomas y verificar condiciones del frente.'];if(k>=1)list.push('Reforzar hidratación, pausas de recuperación y vigilancia entre compañeros.');if(k>=2)list.push('Evaluar TGBH en el frente, carga física, aclimatación y EPP; ajustar régimen trabajo/descanso con HSE.','Priorizar sombra, ventilación y reducción de exposición térmica.');if(k>=3)list.unshift('Reevaluar la actividad con supervisión HSE antes de iniciar o continuar; verificar controles efectivos.');if(k===4)list.unshift('Detener preventivamente la exposición y solicitar evaluación HSE antes de reanudar.');list.push('En espacios confinados y otros frentes críticos, evaluar condiciones térmicas independientemente del índice meteorológico.');$('controls').replaceChildren(...list.map(x=>{let l=document.createElement('li');l.textContent=x;return l}));} $('scale').replaceChildren(...colors.map((c,i)=>{let d=document.createElement('div');d.style.background=c;if(i===k)d.className='active';return d}));}async function refresh(){let token=++seq;manualMode=false;$('refresh').disabled=true;$('status').textContent='Consultando SENAMHI…';try{if(location.protocol==='file:')throw Error('Este HTML requiere el servidor incluido en el proyecto. Abra la URL de Vercel, no el archivo local.');const res=await fetch('/api/weather',{cache:'no-store',signal:AbortSignal.timeout(55000)});const j=await res.json();if(!res.ok||!j.ok)throw Error(j.error||'HTTP '+res.status);if(!Number.isFinite(j.t)||!Number.isFinite(j.r)||!Number.isFinite(j.time)||Date.now()-j.time>7200000||j.time>Date.now()+300000)throw Error('Lectura inválida o fuera de la ventana de 2 horas');if(token===seq){data=j;$('status').textContent='SENAMHI · '+j.station+' · '+j.distance.toFixed(1)+' km de Pisco · '+new Date(j.time).toLocaleString('es-PE',{timeZone:'America/Lima'})+' · Observación de estación';render()}}catch(e){if(token===seq){data=null;for(const id of ['temp','rh','value'])$(id).textContent='—';$('level').textContent='Sin datos vigentes';$('base').textContent='';$('hero').style.removeProperty('--risk');$('controls').innerHTML='<li>Sin datos vigentes: ingresar medición local y evaluar el frente.</li>';$('status').textContent=e.message;render()}}finally{$('refresh').disabled=false}}
-$('refresh').onclick=refresh;$('sun').onchange=render;$('manual').onclick=()=>{let t=$('mt').valueAsNumber,r=$('mr').valueAsNumber;if(!Number.isFinite(t)||t< -20||t>60||!Number.isFinite(r)||r<0||r>100){alert('Ingrese temperatura y humedad válidas.');return}seq++;manualMode=true;data={t,r};$('status').textContent='Medición ingresada manualmente · '+new Date().toLocaleString('es-PE',{timeZone:'America/Lima'});render()};render();refresh();setInterval(()=>{if(!manualMode&&!$('refresh').disabled)refresh()},900000);</script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2942">
+<title>APTIM · Asistente de seguridad térmica</title>
+<style>
+:root{--navy:#0b2942;--navy2:#123b56;--teal:#00a99d;--teal2:#dff6f2;--ink:#163247;--muted:#617483;--line:#dce6eb;--paper:#f3f7f9;--white:#fff;--green:#23784e;--greenbg:#e8f5ed;--yellow:#a56b00;--yellowbg:#fff4d8;--orange:#b95112;--orangebg:#fff0e5;--red:#9f2929;--redbg:#fde9e9;--shadow:0 8px 24px rgba(11,41,66,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}button,input{font:inherit}button{cursor:pointer}header{background:linear-gradient(120deg,var(--navy),#123d59);color:white;padding:20px 18px 18px;border-bottom:5px solid var(--teal)}.head{max-width:980px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:43px;height:43px;border:2px solid #c8f2ed;border-radius:12px;display:grid;place-items:center;color:#5ee2d4;font-weight:900;font-size:24px;transform:skew(-7deg)}.brand b{font-size:25px;letter-spacing:2px}.brand small{display:block;color:#d4e8ee;font-size:12px;letter-spacing:.3px}.head-right{font-size:12px;color:#d3e5ec;text-align:right}main{max-width:980px;margin:0 auto;padding:16px 14px 34px}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.place{display:flex;align-items:center;gap:9px;font-weight:700}.place small{display:block;font-weight:400;color:var(--muted);font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:white;color:var(--navy);border-radius:11px;padding:10px 14px;font-weight:700}.btn.primary{background:var(--teal);border-color:var(--teal);color:white}.btn:disabled{opacity:.55;cursor:wait}.btn.small{padding:8px 11px;font-size:13px}.panel{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0;box-shadow:var(--shadow)}.panel h2{margin:0 0 12px;font-size:18px;color:var(--navy)}.subtle{color:var(--muted);font-size:12px}.statusline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 12px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:#94a3ad;display:inline-block}.dot.ok{background:#21a36f}.dot.warn{background:#d98a18}.current-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}.temp-card{border-radius:16px;background:linear-gradient(120deg,#e8f5ff,#f5fbff);padding:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:132px}.temp-card .big{font-size:clamp(48px,8vw,68px);font-weight:850;line-height:1;color:var(--navy);letter-spacing:-2px}.temp-card .weather-emoji{font-size:46px}.temp-card small{display:block;color:#527084;font-weight:650}.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{border:1px solid var(--line);border-radius:14px;padding:13px;background:#fbfdfe;min-height:60px}.metric span{display:block;color:var(--muted);font-size:12px;font-weight:650}.metric strong{display:block;font-size:25px;line-height:1.15;margin-top:4px;color:var(--navy)}.metric.sun{background:var(--yellowbg);border-color:#f0ce78}.metric.sun strong{color:var(--orange)}.risk{border-radius:15px;padding:14px 16px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}.risk strong{font-size:20px}.risk.low{background:var(--greenbg);color:var(--green)}.risk.medium{background:var(--yellowbg);color:var(--yellow)}.risk.high{background:var(--orangebg);color:var(--orange)}.risk.veryhigh{background:var(--redbg);color:var(--red)}.risk .risk-tag{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}.sun-toggle{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#fff}.sun-toggle input{width:20px;height:20px;accent-color:var(--teal)}.sun-toggle label{font-weight:700;font-size:14px}.sun-toggle small{display:block;color:var(--muted);font-weight:400;font-size:11px}.explain{margin-top:10px;font-size:13px;color:#4d6473}.forecast-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.tabs{display:flex;background:#edf2f5;border-radius:12px;padding:4px;gap:3px}.tabs button{border:0;background:transparent;padding:9px 16px;border-radius:9px;color:#496273;font-weight:750}.tabs button.active{background:var(--navy);color:white;box-shadow:0 2px 8px #0b294222}.forecast-caption{color:var(--muted);font-size:12px;margin:4px 0 12px}.hour-list,.day-list{display:flex;gap:9px;overflow-x:auto;padding:2px 1px 9px;scrollbar-width:thin}.hour-card{flex:0 0 104px;text-align:center;border:1px solid var(--line);border-radius:13px;padding:11px 8px;background:#fbfdfe}.hour-card .time{font-size:12px;color:var(--muted);font-weight:700}.hour-card .ico{font-size:25px;margin:5px 0}.hour-card strong{font-size:20px;color:var(--navy);display:block}.hour-card small{font-size:11px;color:var(--muted);display:block;margin-top:4px}.hour-card .heat{font-size:12px;font-weight:800;color:var(--orange);margin-top:6px}.day-card{flex:0 0 125px;border:1px solid var(--line);border-radius:13px;padding:12px;background:#fbfdfe}.day-card .day{font-size:12px;font-weight:800;color:var(--navy)}.day-card .ico{font-size:25px;margin:7px 0}.day-card .temps{font-size:19px;font-weight:800}.day-card .temps em{font-style:normal;color:#718390;font-size:14px;font-weight:600}.day-card small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.day-card .uv{color:var(--orange);font-weight:800}.chart-note{background:#f1f7f8;border-radius:10px;padding:10px 12px;color:#4d6875;font-size:12px;margin-top:6px}.month-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.month-card{border:1px solid var(--line);border-radius:13px;padding:13px;background:#fbfdfe}.month-card h3{font-size:14px;margin:0 0 8px;color:var(--navy)}.month-card p{margin:5px 0;font-size:12px;color:#526a78}.scenario{display:inline-block;padding:4px 8px;border-radius:8px;background:#e9f2f6;color:#214c62;font-weight:800;font-size:11px}.recommend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.rec{display:flex;align-items:flex-start;gap:10px;background:#f5f9fa;border-radius:12px;padding:12px;font-size:13px}.rec .ico{font-size:21px;line-height:1}.alert-note{background:#fff5e8;border:1px solid #f2d2a6;border-radius:12px;padding:13px;font-size:13px;color:#78430d;margin-top:12px}.symptoms{font-weight:800;color:#9a3b26}.footer-note{font-size:11px;color:var(--muted);text-align:center;line-height:1.55;padding:12px 8px}details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summary{cursor:pointer;color:var(--navy);font-weight:750}.manual-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.manual-grid label{font-size:12px;color:var(--muted)}.manual-grid input{display:block;width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin-top:4px}.detail-list{font-size:12px;color:var(--muted);line-height:1.7}.error{color:#a12c2c;background:#fff0f0;border:1px solid #f2c6c6;padding:10px;border-radius:10px;font-size:12px}.hidden{display:none!important}.loading{opacity:.55;pointer-events:none}.source-link{color:#0c6973}.tag{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:5px 9px;background:#eaf6f3;color:#177568;font-size:11px;font-weight:800}
+@media(max-width:700px){main{padding:12px 10px 26px}.panel{padding:14px;border-radius:15px}.current-grid{grid-template-columns:1fr}.temp-card{min-height:110px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.recommend{grid-template-columns:1fr}.month-list{grid-template-columns:1fr}.head-right{display:none}.tabs{width:100%}.tabs button{flex:1;padding:9px 8px}.risk strong{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="head">
+    <div class="brand"><div class="brand-mark">A</div><div><b>APTIM</b><small>ASISTENTE DE SEGURIDAD TÉRMICA</small></div></div>
+    <div class="head-right">HSE · MONITOREO METEOROLÓGICO<br>Herramienta de orientación preventiva</div>
+  </div>
+</header>
+<main id="app">
+  <div class="topline">
+    <div class="place"><span>📍</span><div><div id="placeName">Planta Pisco · Ica</div><small id="coordsLabel">Ubicación de referencia</small></div></div>
+    <div class="actions"><button class="btn small" id="geoBtn">◎ Usar mi ubicación</button><button class="btn small" id="piscoBtn">Planta Pisco</button></div>
+  </div>
+
+  <section class="panel" id="currentPanel">
+    <div class="forecast-head"><h2>Condiciones actuales</h2><span class="tag"><span class="dot" id="senDot"></span><span id="senStatus">Conectando con SENAMHI</span></span></div>
+    <div class="statusline"><span id="currentStatus">Consultando estación meteorológica más cercana…</span></div>
+    <div class="current-grid">
+      <div class="temp-card"><div><small>TEMPERATURA DEL AIRE</small><div class="big" id="tempValue">— °C</div><small id="weatherStation">Estación SENAMHI pendiente</small></div><div class="weather-emoji">🌤️</div></div>
+      <div class="metric-grid">
+        <div class="metric"><span>💧 Humedad relativa</span><strong id="rhValue">— %</strong></div>
+        <div class="metric"><span>🌬️ Viento</span><strong id="windValue">—</strong></div>
+        <div class="metric"><span>🌡️ Índice de calor</span><strong id="hiValue">— °C</strong></div>
+        <div class="metric sun"><span>☀️ Con sol directo</span><strong id="effectiveValue">— °C</strong></div>
+      </div>
+    </div>
+    <div class="risk low" id="riskBanner"><div><div class="risk-tag" id="riskTag">EVALUANDO</div><strong id="riskTitle">Esperando datos</strong></div><div style="font-size:26px">⚠️</div></div>
+    <div class="sun-toggle"><input type="checkbox" id="sunToggle"><label for="sunToggle">Mi trabajo será bajo exposición directa al sol<small>Si lo activas, se aplica el ajuste aproximado de hasta +8,3 °C del Protocolo FEN al índice calculado en sombra.</small></label></div>
+    <div class="explain" id="riskExplain">El índice de calor combina temperatura del aire y humedad relativa. El escenario de sol directo es una aproximación, no una medición de temperatura sobre la piel.</div>
+    <details>
+      <summary>Ingresar medición local (si no hay estación cercana)</summary>
+      <div class="manual-grid"><label>Temperatura (°C)<input type="number" id="manualTemp" min="-20" max="60" step="0.1" placeholder="Ej. 31.5"></label><label>Humedad relativa (%)<input type="number" id="manualRh" min="0" max="100" step="1" placeholder="Ej. 68"></label></div>
+      <button class="btn primary small" id="manualApply">Aplicar medición manual</button> <button class="btn small" id="manualReset">Volver a SENAMHI</button>
+      <p class="subtle">La medición manual se identifica como tal y no reemplaza una evaluación TGBH/WBGT en el puesto de trabajo.</p>
+    </details>
+  </section>
+
+  <section class="panel">
+    <div class="forecast-head"><h2>Pronóstico del sol y del calor</h2><div class="tabs" role="tablist"><button class="active" data-tab="today" role="tab">Hoy</button><button data-tab="week" role="tab">Semana</button><button data-tab="month" role="tab">Mes</button></div></div>
+    <p class="forecast-caption" id="forecastCaption">Evolución por hora para tu ubicación · Modelo meteorológico global</p>
+    <div id="todayView"><div class="statusline" id="todayStatus">Cargando pronóstico horario…</div><div class="hour-list" id="hourList"></div></div>
+    <div id="weekView" class="hidden"><div class="statusline" id="weekStatus">Cargando pronóstico semanal…</div><div class="day-list" id="dayList"></div></div>
+    <div id="monthView" class="hidden"><div class="statusline" id="monthStatus">Consultando perspectiva climática mensual de SENAMHI…</div><div class="month-list" id="monthList"></div><div class="chart-note">La vista mensual muestra escenarios climáticos de temperatura y precipitación publicados por SENAMHI. No equivale a un pronóstico diario de horas de sol.</div></div>
+    <div class="chart-note" id="forecastSource">Pronóstico global de MET Norway basado en ECMWF. La nubosidad y el índice UV disponible ayudan a anticipar la exposición solar; no son una medición local.</div>
+  </section>
+
+  <section class="panel">
+    <h2>¿Qué debes hacer?</h2>
+    <div class="statusline" id="recommendTitle">Recomendaciones según el índice de calor efectivo.</div>
+    <div class="recommend" id="recommendations"></div>
+    <div class="alert-note"><b>🚨 Si presentas síntomas:</b> detén la actividad, avisa al supervisor y dirígete a un lugar fresco. <span class="symptoms">Mareos, debilidad, náuseas, confusión o desmayo</span> requieren atención inmediata conforme al plan de emergencia. Ante confusión o desmayo, activar respuesta médica sin demora.</div>
+  </section>
+
+  <div class="actions" style="justify-content:center;margin:16px 0"><button class="btn primary" id="refreshBtn" style="min-width:220px">↻ Actualizar datos</button></div>
+
+  <section class="panel">
+    <details open>
+      <summary>Información de las fuentes y criterios</summary>
+      <div class="detail-list" id="sourceDetails">
+        Observación actual: SENAMHI, estación automática más cercana disponible.<br>
+        Pronóstico hasta 9 días: MET Norway / ECMWF (modelo global).<br>
+        Perspectiva mensual: SENAMHI, escenarios climáticos mensuales.<br>
+        Clasificación del índice de calor efectivo: Tabla 4 del Protocolo de SST ante el Fenómeno El Niño, MTPE 2026.
+      </div>
+    </details>
+  </section>
+  <div class="footer-note">El índice de calor es una alerta ambiental. No reemplaza la medición TGBH/WBGT, la evaluación del puesto, la carga metabólica, la aclimatación ni los procedimientos APTIM aplicables. Ajuste solar de hasta +8,3 °C: aproximación para escenario de exposición directa, no corrección universal.<br>Pronóstico MET Norway: datos bajo licencia <a class="source-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons CC BY 4.0</a>. Atribución: MET Norway / ECMWF.</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const DEFAULT = {lat:-13.71,lon:-76.20,name:'Planta Pisco · Ica'};
+let locationState = {...DEFAULT};
+let current = null, forecast = null, climate = null, manualMode = false;
+const state = {tab:'today',loading:false};
+
+function heatIndexC(t, rh) {
+  const T = t * 9/5 + 32, R = rh;
+  let hi = 0.5 * (T + 61 + (T - 68) * 1.2 + R * 0.094);
+  hi = (hi + T) / 2;
+  if (hi >= 80) {
+    hi = -42.379 + 2.04901523*T + 10.14333127*R - .22475541*T*R - .00683783*T*T - .05481717*R*R + .00122874*T*T*R + .00085282*T*R*R - .00000199*T*T*R*R;
+    if (R < 13 && T >= 80 && T <= 112) hi -= ((13-R)/4) * Math.sqrt((17-Math.abs(T-95))/17);
+    if (R > 85 && T >= 80 && T <= 87) hi += ((R-85)/10) * ((87-T)/5);
+  }
+  return (hi - 32) * 5/9;
+}
+function riskFor(value) {
+  if (!Number.isFinite(value)) return {key:'low',name:'Sin datos',tag:'SIN DATOS',meaning:'No se puede clasificar sin temperatura y humedad válidas.',controls:['Verifica las condiciones ambientales directamente en el frente.']};
+  if (value < 26.7) return {key:'low',name:'BAJO',tag:'BAJO',meaning:'Condición por debajo del rango de alerta de la Tabla 4.',controls:['Mantén agua potable y zonas de recuperación disponibles.','Verifica las condiciones del frente y comunica los síntomas de estrés térmico.','Considera la carga física y la aclimatación.','En espacios confinados, evalúa la condición térmica de manera independiente.']};
+  if (value < 32.2) return {key:'low',name:'BAJO',tag:'BAJO',meaning:'Puede aparecer fatiga con exposición prolongada o esfuerzo físico.',controls:['Mantén agua potable y zonas de recuperación disponibles.','Mantén sombra, vigilancia de síntomas y pausas apropiadas.','Considera la carga física y la aclimatación.','En espacios confinados, evalúa la condición térmica de manera independiente.']};
+  if (value < 39.4) return {key:'medium',name:'MEDIO',tag:'MEDIO',meaning:'Pueden presentarse calambres, agotamiento por calor y golpe de calor, especialmente con esfuerzo o exposición prolongada.',controls:['Refuerza hidratación, pausas de recuperación y vigilancia entre compañeros.','Incrementa las pausas en lugares frescos y reduce el esfuerzo físico.','Refuerza la supervisión y considera el tipo de trabajo y la aclimatación.','Evalúa TGBH cuando la tarea o el puesto lo requieran; no decidas solo con el índice meteorológico.']};
+  if (value < 51.7) return {key:'high',name:'ALTO',tag:'ALTO',meaning:'Aumenta considerablemente la posibilidad de calambres y agotamiento por calor; puede presentarse golpe de calor.',controls:['Reevalúa la actividad con supervisión HSE antes de iniciar o continuar y verifica los controles.','Aplica controles intensificados y reduce el tiempo de exposición y la carga física.','Evalúa TGBH, tipo de trabajo, aclimatación y ropa/EPP según el puesto.','Prioriza sombra, ventilación y reducción de exposición térmica.']};
+  return {key:'veryhigh',name:'MUY ALTO',tag:'MUY ALTO',meaning:'Condiciones de calor extremo con riesgo muy elevado de enfermedad grave por calor.',controls:['Evita la exposición no controlada y detén preventivamente la actividad si no hay controles eficaces.','Suspende o reprograma tareas que no puedan ejecutarse de forma segura.','Solicita evaluación HSE y autorización antes de reanudar.','Activa la respuesta médica ante síntomas de alarma.']};
+}
+function effectiveIndex(t,rh) { const base=heatIndexC(t,rh); return base + ($('sunToggle').checked ? 8.3 : 0); }
+function fmt(v,d=1){return Number.isFinite(Number(v))?Number(v).toFixed(d):'—';}
+function timeLabel(unix){return new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(unix));}
+function setStatus(id,text,kind=''){$(id).textContent=text;}
+function setRiskUI(value) {
+  const risk=riskFor(value), banner=$('riskBanner');
+  banner.className=`risk ${risk.key}`;
+  $('riskTag').textContent=`RIESGO ${risk.tag}`;
+  $('riskTitle').textContent=risk.name==='Sin datos'?'Sin datos vigentes':risk.name;
+  $('riskExplain').textContent=risk.meaning;
+  $('recommendTitle').textContent=`Nivel ${risk.name.toLowerCase()} · medidas preventivas orientativas según la Tabla 4 del Protocolo FEN.`;
+  const icons=['💧','🌳','⏱️','👷','⚠️'];
+  $('recommendations').replaceChildren(...risk.controls.map((text,i)=>{const div=document.createElement('div');div.className='rec';const icon=document.createElement('span');icon.className='ico';icon.textContent=icons[i%icons.length];const p=document.createElement('span');p.textContent=text;div.append(icon,p);return div;}));
+}
+function renderCurrent(){
+  if(!current){$('tempValue').textContent='— °C';$('rhValue').textContent='— %';$('windValue').textContent='—';$('hiValue').textContent='— °C';$('effectiveValue').textContent='— °C';setRiskUI(NaN);return;}
+  $('tempValue').textContent=`${fmt(current.t,1)} °C`;
+  $('rhValue').textContent=`${fmt(current.rh,0)} %`;
+  $('windValue').textContent=current.windKmh==null?'—':`${fmt(current.windKmh,1)} km/h`;
+  const base=heatIndexC(current.t,current.rh), effective=effectiveIndex(current.t,current.rh);
+  $('hiValue').textContent=`${fmt(base,1)} °C`;
+  $('effectiveValue').textContent=`${fmt(effective,1)} °C`;
+  setRiskUI(effective);
+}
+function weatherEmoji(weather=''){
+  const s=weather.toLowerCase();
+  if(s.includes('lluv')||s.includes('torment'))return '🌧️';
+  if(s.includes('despej'))return '☀️';
+  if(s.includes('parcial'))return '🌤️';
+  if(s.includes('nubl'))return '☁️';
+  if(s.includes('nebl'))return '🌫️';
+  return '🌡️';
+}
+function renderToday(){
+  const list=$('hourList');list.replaceChildren();
+  if(!forecast?.hourly?.length){setStatus('todayStatus','Pronóstico horario no disponible.');return;}
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const now=Date.now();
+  const points=forecast.hourly.filter(p=>p.date===today&&new Date(p.time).getTime()>=now-30*60*1000).slice(0,10);
+  const selected=points.length?points:forecast.hourly.slice(0,8);
+  selected.forEach(p=>{
+    const hi=p.humidity==null?null:effectiveIndex(p.temperature,p.humidity);
+    const card=document.createElement('div');card.className='hour-card';
+    card.innerHTML=`<div class="time">${p.hour}</div><div class="ico">${weatherEmoji(p.weather)}</div><strong>${fmt(p.temperature,0)}°</strong><small>${p.weather}</small><small>UV despejado: ${fmt(p.uvClearSky,0)}</small><div class="heat">Índice efectivo ${hi==null?'—':fmt(hi,0)+'°'}</div>`;
+    list.append(card);
+  });
+  setStatus('todayStatus',`Modelo MET Norway · ${selected.length} horas visibles. El UV se muestra como escenario de cielo despejado cuando está disponible.`);
+}
+function renderWeek(){
+  const list=$('dayList');list.replaceChildren();
+  if(!forecast?.daily?.length){setStatus('weekStatus','Pronóstico semanal no disponible.');return;}
+  forecast.daily.slice(0,7).forEach(d=>{
+    const card=document.createElement('div');card.className='day-card';
+    const uv=d.uvMaxClearSky==null?'No disponible':`UV máx. ${fmt(d.uvMaxClearSky,0)}`;
+    card.innerHTML=`<div class="day">${d.label}</div><div class="ico">${weatherEmoji(d.weather)}</div><div class="temps">${fmt(d.max,0)}° <em>${fmt(d.min,0)}°</em></div><small>${d.weather}</small><small class="uv">${uv}</small><small>Nubes: ${fmt(d.cloudMean,0)}%</small>`;
+    list.append(card);
+  });
+  setStatus('weekStatus','Pronóstico de hasta 7 días · modelo global ECMWF procesado por MET Norway.');
+}
+function renderMonth(){
+  const list=$('monthList');list.replaceChildren();
+  if(!climate?.periods?.length){setStatus('monthStatus','SENAMHI no publicó una perspectiva mensual para estas coordenadas o el servicio no respondió.');return;}
+  climate.periods.forEach(p=>{
+    const max=p.variables?.['temperatura-maxima'], min=p.variables?.['temperatura-minima'], rain=p.variables?.precipitacion;
+    const card=document.createElement('div');card.className='month-card';
+    const item=(label,v)=>v?`<p><b>${label}:</b> <span class="scenario">${v.scenario||'Sin escenario'}</span> ${v.probabilities?`· Sup. ${v.probabilities.upper??'—'}% / Normal ${v.probabilities.normal??'—'}% / Inf. ${v.probabilities.lower??'—'}%`:''}</p>`:`<p><b>${label}:</b> Sin dato publicado</p>`;
+    card.innerHTML=`<h3>${p.title}</h3>${item('Temperatura máxima',max)}${item('Temperatura mínima',min)}${item('Precipitación',rain)}<p class="subtle">Emisión: ${p.emissionDate||climate.emissionDate||'—'}</p>`;
+    list.append(card);
+  });
+  setStatus('monthStatus',`Perspectiva mensual SENAMHI · emisión ${climate.emissionDate||'no informada'} · escenarios por sector climático.`);
+}
+function selectTab(tab){
+  state.tab=tab;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  $('todayView').classList.toggle('hidden',tab!=='today');$('weekView').classList.toggle('hidden',tab!=='week');$('monthView').classList.toggle('hidden',tab!=='month');
+  $('forecastCaption').textContent=tab==='today'?'Evolución por hora para tu ubicación · temperatura, nubosidad e índice UV':tab==='week'?'Resumen diario de temperatura, nubosidad y UV para los próximos días':'Perspectiva climática mensual publicada por SENAMHI';
+}
+async function getJson(url){const r=await fetch(url,{cache:'no-store'});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||`Error HTTP ${r.status}`);return j;}
+async function loadAll(){
+  if(state.loading)return;state.loading=true;$('app').classList.add('loading');$('refreshBtn').disabled=true;
+  setStatus('currentStatus','Consultando estación SENAMHI cercana…');setStatus('todayStatus','Cargando pronóstico horario…');setStatus('weekStatus','Cargando pronóstico semanal…');setStatus('monthStatus','Consultando perspectiva mensual SENAMHI…');
+  const q=`lat=${encodeURIComponent(locationState.lat)}&lon=${encodeURIComponent(locationState.lon)}`;
+  const jobs=await Promise.allSettled([getJson(`/api/weather?${q}`),getJson(`/api/forecast?${q}`),getJson(`/api/climate?${q}`)]);
+  const [w,f,c]=jobs;
+  if(w.status==='fulfilled'){
+    current=w.value;manualMode=false;$('senDot').className='dot ok';$('senStatus').textContent='SENAMHI conectado';
+    $('weatherStation').textContent=`${current.station} · ${fmt(current.distanceKm,1)} km`;
+    $('currentStatus').textContent=`Observación SENAMHI · ${new Date(current.time).toLocaleString('es-PE',{timeZone:'America/Lima'})}`;
+    $('sourceDetails').innerHTML=`Observación actual: SENAMHI, estación ${current.station} (${current.stationId}), a ${fmt(current.distanceKm,1)} km de la ubicación seleccionada.<br>Pronóstico hasta 9 días: MET Norway / ECMWF.<br>Perspectiva mensual: SENAMHI, emisión ${climate?.emissionDate||'consultando'}.<br>Clasificación: Tabla 4 del Protocolo SST ante el FEN, MTPE 2026.`;
+  } else {
+    current=null;$('senDot').className='dot warn';$('senStatus').textContent='Sin lectura SENAMHI';$('weatherStation').textContent='Sin estación automática vigente';$('currentStatus').textContent=w.reason?.message||'No se pudo obtener la observación actual.';
+  }
+  if(f.status==='fulfilled'){
+    forecast=f.value;setStatus('forecastSource',`${forecast.source}. ${forecast.sourceNote} · Licencia CC BY 4.0.`);renderToday();renderWeek();
+  } else {forecast=null;setStatus('todayStatus',f.reason?.message||'No se pudo consultar el pronóstico.');setStatus('weekStatus',f.reason?.message||'No se pudo consultar el pronóstico.');$('forecastSource').textContent='Pronóstico meteorológico no disponible. La observación SENAMHI se mantiene separada.';}
+  if(c.status==='fulfilled'){climate=c.value;renderMonth();}else{climate=null;renderMonth();setStatus('monthStatus',c.reason?.message||'No se pudo consultar la perspectiva mensual de SENAMHI.');}
+  renderCurrent();
+  state.loading=false;$('app').classList.remove('loading');$('refreshBtn').disabled=false;
+}
+function useLocation(){
+  if(!navigator.geolocation){alert('Este navegador no permite geolocalización. Puedes continuar con Planta Pisco.');return;}
+  $('geoBtn').disabled=true;$('geoBtn').textContent='Obteniendo ubicación…';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    locationState={lat:pos.coords.latitude,lon:pos.coords.longitude,name:'Mi ubicación GPS'};
+    $('placeName').textContent='Mi ubicación GPS';$('coordsLabel').textContent=`${locationState.lat.toFixed(4)}, ${locationState.lon.toFixed(4)} · precisión ±${Math.round(pos.coords.accuracy)} m`;
+    $('geoBtn').disabled=false;$('geoBtn').textContent='◎ Actualizar ubicación';loadAll();
+  },err=>{
+    $('geoBtn').disabled=false;$('geoBtn').textContent='◎ Usar mi ubicación';
+    alert(err.code===1?'Permiso de ubicación denegado. Puedes continuar con Planta Pisco.':'No fue posible detectar la ubicación. Verifica GPS y permisos.');
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:300000});
+}
+function usePisco(){locationState={...DEFAULT};$('placeName').textContent=DEFAULT.name;$('coordsLabel').textContent='Ubicación de referencia';loadAll();}
+$('sunToggle').addEventListener('change',()=>{renderCurrent();renderToday();});
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
+$('refreshBtn').addEventListener('click',loadAll);$('geoBtn').addEventListener('click',useLocation);$('piscoBtn').addEventListener('click',usePisco);
+$('manualApply').addEventListener('click',()=>{
+  const t=$('manualTemp').valueAsNumber,rh=$('manualRh').valueAsNumber;
+  if(!Number.isFinite(t)||t< -20||t>60||!Number.isFinite(rh)||rh<0||rh>100){alert('Ingresa temperatura entre -20 y 60 °C y humedad entre 0 y 100 %.');return;}
+  current={t,rh,time:Date.now(),windKmh:null,station:'Medición ingresada por el usuario',distanceKm:0,source:'Manual'};manualMode=true;
+  $('senDot').className='dot warn';$('senStatus').textContent='Medición manual';$('weatherStation').textContent='Medición manual · no es SENAMHI';$('currentStatus').textContent=`Medición manual registrada ${timeLabel(Date.now())}`;renderCurrent();
+});
+$('manualReset').addEventListener('click',()=>{manualMode=false;loadAll();});
+selectTab('today');renderCurrent();loadAll();
+</script>
+</body>
+</html>
