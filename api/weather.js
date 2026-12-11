@@ -1,7 +1,105 @@
-const BASE='https://interoperabilidad.senamhi.gob.pe/api';
-let cache;
-const dist=(s)=>{const rad=x=>x*Math.PI/180;const a=rad(Number(s.latitude)+13.71),b=rad(Number(s.longitude)+76.20);return 6371*2*Math.asin(Math.sqrt(Math.sin(a/2)**2+Math.cos(rad(-13.71))*Math.cos(rad(Number(s.latitude)))*Math.sin(b/2)**2))};
-async function call(path,key){const r=await fetch(BASE+path,{headers:{apikey:key,Accept:'application/json'},signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error('SENAMHI HTTP '+r.status+(r.status===401||r.status===403?' — verificar API Key y autorización de acceso':''));const j=await r.json();if(j.status!==true||j.data==null)throw Error('SENAMHI no devolvió datos válidos');return j.data}
-function parse(d){const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d.date);const date=m?`${m[3]}-${m[2]}-${m[1]}`:d.date;if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(d.time))return null;const time=Date.parse(date+'T'+d.time+':00-05:00');const get=(c,u)=>d.variables?.find(x=>x.column===c&&x.unit===u)?.value;const t=get('N_AIRTEMP','°C'),r=get('N_HUMEDAD','%');if(!Number.isFinite(t)||t< -20||t>60||!Number.isFinite(r)||r<0||r>100||!Number.isFinite(time)||Date.now()-time>7200000||time-Date.now()>300000)return null;return {t,r,time}}
-module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');const key=process.env.SENAMHI_API_KEY;if(!key)return res.status(503).json({ok:false,error:'Falta configurar SENAMHI_API_KEY en Vercel.'});try{if(!cache||Date.now()-cache.at>86400000){cache={at:Date.now(),stations:await call('/stations/actives',key)}}const reporting=await call('/stations/reporting?departmentId=11',key);const ids=new Set(reporting.map(x=>String(x.stationId)));const candidates=cache.stations.filter(s=>s.subTypeId==='A'&&s.typeId==='M'&&ids.has(String(s.stationId))&&s.latitude!=null&&s.longitude!=null).map(s=>({...s,distance:dist(s)})).filter(s=>Number.isFinite(s.distance)&&s.distance<=50).sort((a,b)=>a.distance-b.distance).slice(0,6);if(!candidates.length)throw Error('No hay estaciones meteorológicas automáticas reportando dentro de 50 km de Pisco');let errors=[];for(const s of candidates){try{const d=await call('/stations/'+encodeURIComponent(s.stationId)+'/current-weather',key);const v=parse(d);if(v)return res.status(200).json({ok:true,...v,station:d.name||s.name,stationId:s.stationId,distance:s.distance,source:'SENAMHI'});errors.push(s.name+': sin temperatura y humedad simultáneas vigentes')}catch(e){errors.push(s.name+': '+e.message);if(/HTTP (401|403)/.test(e.message))throw e}}throw Error(errors.join(' | '))}catch(e){return res.status(502).json({ok:false,error:e.message})}};
-module.exports.parse=parse;
+const BASE = 'https://interoperabilidad.senamhi.gob.pe/api';
+const DEFAULT_LOCATION = { lat: -13.71, lon: -76.20, name: 'Planta Pisco' };
+let stationsCache = { at: 0, data: null };
+let reportingCache = { at: 0, data: null };
+
+const num = (v) => Number.isFinite(Number(v)) ? Number(v) : null;
+const rad = (v) => v * Math.PI / 180;
+function distanceKm(lat1, lon1, lat2, lon2) {
+  const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+
+async function call(path, key) {
+  const response = await fetch(BASE + path, {
+    headers: { apikey: key, Accept: 'application/json' },
+    signal: AbortSignal.timeout(9000)
+  });
+  if (!response.ok) {
+    throw new Error(`SENAMHI HTTP ${response.status}` + (response.status === 401 || response.status === 403 ? ' — revisar API Key y permisos' : ''));
+  }
+  const json = await response.json();
+  if (json.status !== true || json.data == null) throw new Error(json.message || 'SENAMHI no devolvió datos válidos');
+  return json.data;
+}
+
+function parseReading(data) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(data.date || '');
+  const date = match ? `${match[3]}-${match[2]}-${match[1]}` : data.date;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^\d{2}:\d{2}$/.test(data.time || '')) return null;
+  const time = Date.parse(`${date}T${data.time}:00-05:00`);
+  const value = (column) => data.variables?.find(v => v.column === column)?.value;
+  const t = num(value('N_AIRTEMP'));
+  const rh = num(value('N_HUMEDAD'));
+  const windMs = num(value('N_VELVIENTO'));
+  const windDirection = num(value('N_DIRVIENTO'));
+  if (t == null || t < -20 || t > 60 || rh == null || rh < 0 || rh > 100 || !Number.isFinite(time)) return null;
+  const age = Date.now() - time;
+  if (age > 3 * 60 * 60 * 1000 || age < -5 * 60 * 1000) return null;
+  return {
+    t, rh, time,
+    windKmh: windMs == null ? null : Math.round(windMs * 3.6 * 10) / 10,
+    windDirection
+  };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const key = process.env.SENAMHI_API_KEY;
+  if (!key) return res.status(503).json({ ok: false, error: 'Falta configurar SENAMHI_API_KEY en Vercel.' });
+
+  const lat = req.query?.lat == null ? DEFAULT_LOCATION.lat : num(req.query.lat);
+  const lon = req.query?.lon == null ? DEFAULT_LOCATION.lon : num(req.query.lon);
+  if (lat == null || lon == null || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    return res.status(400).json({ ok: false, error: 'Coordenadas inválidas.' });
+  }
+
+  try {
+    if (!stationsCache.data || Date.now() - stationsCache.at > 24 * 60 * 60 * 1000) {
+      stationsCache = { at: Date.now(), data: await call('/stations/actives', key) };
+    }
+    if (!reportingCache.data || Date.now() - reportingCache.at > 10 * 60 * 1000) {
+      reportingCache = { at: Date.now(), data: await call('/stations/reporting', key) };
+    }
+
+    const reportingIds = new Set(reportingCache.data.map(s => String(s.stationId)));
+    const candidates = stationsCache.data
+      .filter(s => s.typeId === 'M' && s.subTypeId === 'A' && reportingIds.has(String(s.stationId)) && s.latitude != null && s.longitude != null)
+      .map(s => ({ ...s, distance: distanceKm(lat, lon, Number(s.latitude), Number(s.longitude)) }))
+      .filter(s => Number.isFinite(s.distance) && s.distance <= 100)
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 6);
+
+    if (!candidates.length) throw new Error('No se encontraron estaciones automáticas reportando dentro de 100 km de la ubicación seleccionada.');
+
+    const errors = [];
+    for (const station of candidates) {
+      try {
+        const reading = await call(`/stations/${encodeURIComponent(station.stationId)}/current-weather`, key);
+        const parsed = parseReading(reading);
+        if (parsed) {
+          return res.status(200).json({
+            ok: true,
+            ...parsed,
+            station: reading.name || station.name,
+            stationId: station.stationId,
+            stationLat: Number(station.latitude),
+            stationLon: Number(station.longitude),
+            distanceKm: Math.round(station.distance * 10) / 10,
+            requestedLocation: { lat, lon },
+            source: 'SENAMHI',
+            observationType: 'observación automática de estación'
+          });
+        }
+        errors.push(`${station.name}: sin lectura conjunta reciente de temperatura y humedad`);
+      } catch (error) {
+        errors.push(`${station.name}: ${error.message}`);
+        if (/HTTP (401|403)/.test(error.message)) throw error;
+      }
+    }
+    throw new Error(errors.join(' | ') || 'No hay lecturas vigentes de SENAMHI para esta zona.');
+  } catch (error) {
+    return res.status(502).json({ ok: false, error: error.message });
+  }
+};
