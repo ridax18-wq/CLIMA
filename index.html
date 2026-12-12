@@ -1,49 +1,79 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>APTIM · Índice de calor</title><style>*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#193446;font:16px system-ui,sans-serif}header{background:#10374d;color:white;padding:22px}header b{font-size:29px;letter-spacing:3px}header h1{font-size:23px;margin:12px 0 4px}main{max-width:850px;margin:auto;padding:16px}section{background:white;border:1px solid #dce5eb;border-radius:14px;padding:20px;margin:12px 0}small{color:#526777;line-height:1.5}header small{color:#c5e5e8}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metric{background:#f4f7f9;padding:16px;border-radius:10px}.metric strong{display:block;font-size:30px;margin-top:5px}.hero{text-align:center;border-top:7px solid var(--risk,#8495a0)}.hero strong{font-size:64px;display:block;color:var(--risk,#526777)}.hero h2{color:var(--risk,#526777);margin:0}.scale{display:flex;gap:3px;margin:20px 0 8px}.scale div{flex:1;height:12px;border-radius:3px;position:relative}.scale .active:after{content:'▼';position:absolute;top:-19px;left:45%;color:#192f3d}.legend{display:flex;justify-content:space-between;font-size:10px;gap:4px}button,input{font:inherit;border-radius:8px;padding:10px;border:1px solid #cad7df}input{width:100%;margin-top:5px}button{background:#006d79;color:white;border:0;cursor:pointer}button:disabled{opacity:.5}label{display:block;font-size:13px}input[type=checkbox]{width:auto}li{margin:9px 0}h2{font-size:19px;margin:0 0 12px}.note{font-size:12px;line-height:1.6}details{margin-top:12px}summary{cursor:pointer}a{color:#006d79}@media(max-width:430px){.metric strong{font-size:25px}.hero strong{font-size:53px}}
-.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.field-card{border:1px solid #dce5eb;border-radius:10px;padding:14px;background:#f8fafc}
-.field-card b{display:block;margin-bottom:8px;color:#10374d}
-.field-card p{margin:6px 0;font-size:14px;line-height:1.5}
-.notice{background:#fff7e6;border-left:5px solid #d69a24;padding:12px;border-radius:7px;line-height:1.5}
-.urgent{background:#fff0f0;border-left:5px solid #c53030;padding:12px;border-radius:7px;line-height:1.5}
-#fieldAction{font-weight:700;font-size:18px;margin:10px 0}
-@media(max-width:550px){.field-grid{grid-template-columns:1fr}}
 
-.summary{border-top:5px solid #087f86;background:linear-gradient(135deg,#effbfb,#fff)}.summary-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.status-chip{border-radius:100px;background:#e6eff3;padding:7px 12px;font-weight:700;font-size:12px}.action-box{border-radius:12px;padding:15px;background:#f2f6f8;border-left:5px solid #087f86}.action-box strong{display:block;font-size:20px;margin:6px 0}.mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mini-grid div{background:#f1f5f8;border-radius:10px;padding:12px}.mini-grid b{display:block;font-size:20px}.mini-grid small{display:block}.source-line{font-size:12px;line-height:1.6;color:#536979}.control-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.control-row button{font-size:13px;padding:9px 12px}.control-row button.secondary{background:#e8f2f4;color:#114456}.compact .details-only{display:none}@media(max-width:480px){.mini-grid b{font-size:17px}}
-</style></head><body><header><b>APTIM</b><h1>Índice de calor efectivo · APTIM</h1><small>HSE · Parada de planta 2027 · V7.0 · SENAMHI · Resumen operativo</small></header><main><section class="summary" id="summary"><div class="summary-head"><h2>Resumen preventivo · Campo</h2><span class="status-chip" id="freshness">SIN MEDICIÓN</span></div><div class="mini-grid"><div><small>Temperatura</small><b id="sTemp">—</b></div><div><small>Humedad</small><b id="sRh">—</b></div><div><small>Índice de calor</small><b id="sHi">—</b></div></div><div class="action-box" style="margin-top:12px"><small>RIESGO METEOROLÓGICO</small><strong id="sRisk">Sin datos vigentes</strong><p id="sAction">Obtener lectura SENAMHI o ingresar medición local.</p></div><p class="source-line" id="sSource">Fuente: pendiente. El índice de calor no sustituye TGBH/WBGT.</p><div class="control-row"><button id="geo">📍 Usar mi ubicación</button><button class="secondary" id="mode">Ver detalles / Resumen</button><button class="secondary" id="print">Imprimir</button></div><small id="geoStatus" role="status">Ubicación por defecto: Pisco. GPS opcional, con permiso del usuario.</small></section><div class="details-only"><section><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Condiciones meteorológicas</h2><button id="refresh">Actualizar</button></div><p class="note">Observaciones SENAMHI · estación cercana a la ubicación seleccionada · <a href="/api/weather" target="_blank">Diagnóstico API</a></p><small id="status" role="status">Consultando datos meteorológicos…</small><div class="grid" style="margin-top:14px"><div class="metric">Temperatura<strong id="temp">—</strong></div><div class="metric">Humedad relativa<strong id="rh">—</strong></div></div><details><summary>Ingresar medición local</summary><div class="grid"><label>Temperatura °C<input id="mt" type="number" min="-20" max="60" step="0.1"></label><label>Humedad %<input id="mr" type="number" min="0" max="100" step="0.1"></label></div><button id="manual" style="margin-top:10px">Aplicar medición</button></details></section><section class="hero" id="hero"><small>ÍNDICE DE CALOR EFECTIVO</small><strong id="value">—</strong><h2 id="level">Sin datos</h2><p id="base"></p><label><input type="checkbox" id="sun"> Exposición directa al sol (estimación conservadora +8,3 °C)</label><div class="scale" id="scale"></div><div class="legend"><span>Sin alerta</span><span>Precaución</span><span>Extrema</span><span>Peligro</span><span>Extremo</span></div><small>Escala meteorológica NOAA/NWS, no límites de exposición APTIM.</small></section><section><h2>Controles recomendados · HSE APTIM</h2><ul id="controls"><li>Sin datos: verificar las condiciones en campo antes de evaluar.</li></ul><p><b>Ante síntomas de estrés térmico:</b> retirar de la exposición, informar a supervisión HSE y activar respuesta médica según gravedad. Ante confusión, desmayo o sospecha de golpe de calor, activar emergencia y enfriar inmediatamente.</p></section><section id="fieldSection"><h2>Guía preventiva para el trabajador en campo</h2>
-<p class="note">Recomendaciones técnicas de referencia (NIOSH/OSHA y fotoprotección), <b>no una tabla de tiempos aprobada por APTIM</b>. Se actualizan con el índice de calor mostrado.</p>
-<div class="field-grid">
-<div class="field-card"><b>💧 Hidratación</b><p id="hydration">Esperando medición.</p></div>
-<div class="field-card"><b>🧴 Protección solar</b><p id="sunscreen">Si hay exposición UV, usar protector FPS 30+ y reaplicar cada 2 horas; antes si se retira con sudor o agua, según etiqueta.</p></div>
-<div class="field-card"><b>⏱️ Permanencia y pausas</b><p id="rest">No se puede fijar un tiempo seguro solo con temperatura y humedad.</p></div>
-<div class="field-card"><b>👷 Vigilancia en campo</b><p id="buddy">Reconocer síntomas, informar y observar a los compañeros.</p></div>
-</div>
-<div class="notice" style="margin-top:14px"><b>Para definir minutos de trabajo y descanso:</b> se requiere TGBH/WBGT medido en el frente, carga metabólica, aclimatación, vestimenta/EPP y tabla o evaluación aprobada por HSE. El índice de calor meteorológico no autoriza por sí solo una permanencia específica.</div>
-<p id="fieldAction" role="status">Sin evaluación disponible.</p>
-<div class="urgent"><b>Emergencia por calor:</b> confusión, pérdida de conciencia, convulsiones o alteración marcada del estado mental → activar respuesta de emergencia inmediatamente, retirar del calor y comenzar enfriamiento rápido mientras llega ayuda. No dar líquidos por boca a una persona inconsciente.</div>
-<details><summary>Factores que aumentan el riesgo y requieren reevaluación</summary>
-<ul><li>Trabajo físico intenso, espacios confinados, poca ventilación o radiación térmica.</li><li>Trajes impermeables, protección química, respiradores u otro EPP que dificulte disipar calor.</li><li>Personal nuevo o que retorna tras ausencia: requiere plan de aclimatación supervisado.</li><li>Síntomas, enfermedad, medicamentos o condiciones individuales: consultar al servicio médico ocupacional.</li></ul>
-</details>
-<p class="note">Referencias: <a href="https://www.cdc.gov/niosh/heat-stress/recommendations/index.html" target="_blank" rel="noopener">NIOSH – Prevención</a> · <a href="https://www.osha.gov/heat-exposure" target="_blank" rel="noopener">OSHA – Heat Exposure</a> · <a href="https://www.aad.org/public/everyday-care/sun-protection/shade/sunscreen-faqs" target="_blank" rel="noopener">AAD – Protector solar</a>. Validar instrucciones específicas con el procedimiento APTIMP-HS-PR-100600 antes de emitirlo como estándar corporativo.</p>
-</section><section class="note"><b>Base documental y alcance</b><p>Plan HSE Parada Pisco 2027, §6.6.2.1.6–8: hidratación, recuperación, monitoreo y restricciones por síntomas. APTIMP-HS-PR-201700: peligros térmicos en espacios confinados. APTIMP-HS-PR-100600: original pendiente de revisión; controles por nivel propuestos, no tabla corporativa aprobada.</p><p>Fuente automática: SENAMHI, API de interoperabilidad v1.4.0. Requiere credencial autorizada en servidor. No representa una medición en planta. Índice de calor: <a href="https://www.wpc.ncep.noaa.gov/html/heatindex_equation.shtml">NOAA/NWS</a>. El ajuste solar representa un escenario conservador, no una medición. No reemplaza TGBH, ATS ni permisos. Prototipo no controlado.</p></section></div></main><script>const $=x=>document.getElementById(x);let data=null,manualMode=false,seq=0,gps=null;function hi(t,r){let T=t*1.8+32,H=.5*(T+61+(T-68)*1.2+r*.094);H=(H+T)/2;if(H>=80){H=-42.379+2.04901523*T+10.14333127*r-.22475541*T*r-.00683783*T*T-.05481717*r*r+.00122874*T*T*r+.00085282*T*r*r-.00000199*T*T*r*r;if(r<13&&T>=80&&T<=112)H-=(13-r)/4*Math.sqrt((17-Math.abs(T-95))/17);if(r>85&&T>=80&&T<=87)H+=(r-85)/10*(87-T)/5}return H}
-function summaryUpdate(k,e){
-const set=(id,v)=>$(id).textContent=v;
-set('sTemp',data?data.t.toFixed(1)+' °C':'—');set('sRh',data?data.r.toFixed(0)+' %':'—');set('sHi',data?e.toFixed(1)+' °C':'—');set('sRisk',k>=0?levels[k]:'Sin datos vigentes');
-set('sAction',$('fieldAction').textContent);set('freshness',data?'LECTURA DISPONIBLE':'SIN MEDICIÓN');
-set('sSource',data?$('status').textContent+' · Índice orientativo, no TGBH.':'Sin datos vigentes. No interpretar como ausencia de riesgo.');
-$('summary').style.borderTopColor=k>=0?colors[k]:'#8195a1';
+async function refresh(){
+  let token=++seq;
+  manualMode=false;
+  $('refresh').disabled=true;
+  $('status').textContent='Consultando SENAMHI…';
+
+  try {
+    if(location.protocol==='file:')
+      throw Error('Abre el aplicativo desde Vercel.');
+
+    const res=await fetch(
+      '/api/weather'+(gps
+        ? '?lat='+encodeURIComponent(gps.lat)+'&lon='+encodeURIComponent(gps.lon)
+        : ''),
+      {
+        cache:'no-store',
+        signal:AbortSignal.timeout(55000)
+      }
+    );
+
+    const j=await res.json();
+
+    if(!res.ok || !j.ok)
+      throw Error(j.error || 'HTTP '+res.status);
+
+    // Adaptar los nombres devueltos por SENAMHI
+    const reading={
+      ...j,
+      r:Number(j.rh),
+      distance:Number(j.distanceKm)
+    };
+
+    if(
+      !Number.isFinite(reading.t) ||
+      !Number.isFinite(reading.r) ||
+      !Number.isFinite(reading.time) ||
+      !Number.isFinite(reading.distance) ||
+      Date.now()-reading.time>7200000 ||
+      reading.time>Date.now()+300000
+    ){
+      throw Error('Lectura inválida o fuera de la ventana de 2 horas.');
+    }
+
+    if(token===seq){
+      data=reading;
+
+      $('status').textContent=
+        'SENAMHI · '+j.station+
+        ' · '+reading.distance.toFixed(1)+' km de la ubicación seleccionada'+
+        ' · '+new Date(j.time).toLocaleString('es-PE',{
+          timeZone:'America/Lima'
+        })+
+        ' · Observación automática';
+
+      render();
+    }
+
+  }catch(e){
+    if(token===seq){
+      data=null;
+
+      for(const id of ['temp','rh','value'])
+        $(id).textContent='—';
+
+      $('level').textContent='Sin datos vigentes';
+      $('base').textContent='';
+      $('hero').style.removeProperty('--risk');
+
+      $('controls').innerHTML=
+        '<li>Sin datos vigentes: ingresar medición local y evaluar el frente.</li>';
+
+      $('status').textContent=e.message;
+      render();
+    }
+  }finally{
+    $('refresh').disabled=false;
+  }
 }
-function fieldGuidance(k){
-const set=(id,s)=>$(id).textContent=s;
-if(k<0){set('hydration','Sin datos: disponer de agua potable y usar medición local.');set('rest','No se ha determinado tiempo seguro. Medir condiciones del frente.');set('buddy','Verificar condiciones con el supervisor.');set('fieldAction','Sin datos vigentes: no interpretar como ausencia de riesgo.');return;}
-set('hydration',k>=1?'En trabajo con calor, beber aproximadamente 240 mL de agua fresca cada 15–20 minutos (NIOSH), en tomas pequeñas; ajustar por indicación médica y duración. Evitar superar aproximadamente 1 litro/hora de forma sostenida.':'Mantener acceso a agua y beber regularmente; aumentar vigilancia si el esfuerzo o el EPP elevan la carga térmica.');
-set('sunscreen','Si trabaja al aire libre: protector de amplio espectro FPS 30+ antes de exponerse y reaplicar al menos cada 2 horas, o antes después de sudor intenso, lavado o según etiqueta. Complementar con sombra y ropa adecuada; el protector no previene el estrés térmico.');
-set('rest',k>=2?'No hay un número de minutos seguro derivable de este índice. Solicitar a HSE evaluación TGBH/WBGT y régimen trabajo–descanso; hasta entonces reducir exposición, esfuerzo y priorizar zonas frescas.': 'Planificar pausas en sombra o zona fresca según carga física y evaluación del frente. El tiempo máximo de permanencia no se determina con este indicador.');
-set('buddy',k>=2?'Mantener vigilancia activa entre compañeros, supervisión de síntomas y aclimatación; reevaluar si hay EPP pesado, espacio confinado o trabajo intenso.':'Reconocer sed intensa, mareos, dolor de cabeza, náuseas, debilidad y calambres; avisar de inmediato.');
-set('fieldAction',k===4?'ALERTA EXTREMA: detener preventivamente la exposición y requerir evaluación HSE.':k===3?'PELIGRO: reevaluar la actividad con HSE antes de continuar; priorizar reducción de exposición.':k===2?'PRECAUCIÓN EXTREMA: intensificar controles y solicitar evaluación TGBH del frente.':k===1?'PRECAUCIÓN: reforzar hidratación, sombra, pausas y vigilancia.':'Sin alerta NOAA: mantener controles; no equivale a riesgo ocupacional cero.');
-}
-const levels=['Sin alerta en escala NOAA','Precaución','Precaución extrema','Peligro','Peligro extremo'],colors=['#39805e','#977600','#c16b10','#bd3026','#81233f'];function render(){let k=-1; if(data){let h=(hi(data.t,data.r)-32)/1.8,e=h+($('sun').checked?8.3:0),f=e*1.8+32;k=f>=125?4:f>=103?3:f>=90?2:f>=80?1:0;$('temp').textContent=data.t.toFixed(1)+' °C';$('rh').textContent=data.r.toFixed(0)+' %';$('value').textContent=e.toFixed(1)+' °C';$('level').textContent=levels[k];$('base').textContent='Índice a la sombra: '+h.toFixed(1)+' °C';$('hero').style.setProperty('--risk',colors[k]);let list=['Mantener agua potable y zonas de recuperación disponibles.','Informar al personal sobre síntomas y verificar condiciones del frente.'];if(k>=1)list.push('Reforzar hidratación, pausas de recuperación y vigilancia entre compañeros.');if(k>=2)list.push('Evaluar TGBH en el frente, carga física, aclimatación y EPP; ajustar régimen trabajo/descanso con HSE.','Priorizar sombra, ventilación y reducción de exposición térmica.');if(k>=3)list.unshift('Reevaluar la actividad con supervisión HSE antes de iniciar o continuar; verificar controles efectivos.');if(k===4)list.unshift('Detener preventivamente la exposición y solicitar evaluación HSE antes de reanudar.');list.push('En espacios confinados y otros frentes críticos, evaluar condiciones térmicas independientemente del índice meteorológico.');$('controls').replaceChildren(...list.map(x=>{let l=document.createElement('li');l.textContent=x;return l}));} fieldGuidance(k); summaryUpdate(k,data?e:0); $('scale').replaceChildren(...colors.map((c,i)=>{let d=document.createElement('div');d.style.background=c;if(i===k)d.className='active';return d}));}async function refresh(){let token=++seq;manualMode=false;$('refresh').disabled=true;$('status').textContent='Consultando SENAMHI…';try{if(location.protocol==='file:')throw Error('Este HTML requiere el servidor incluido en el proyecto. Abra la URL de Vercel, no el archivo local.');const res=await fetch('/api/weather'+(gps?'?lat='+encodeURIComponent(gps.lat)+'&lon='+encodeURIComponent(gps.lon):''),{cache:'no-store',signal:AbortSignal.timeout(55000)});const j=await res.json();if(!res.ok||!j.ok)throw Error(j.error||'HTTP '+res.status);if(!Number.isFinite(j.t)||!Number.isFinite(j.r)||!Number.isFinite(j.time)||Date.now()-j.time>7200000||j.time>Date.now()+300000)throw Error('Lectura inválida o fuera de la ventana de 2 horas');if(token===seq){data=j;$('status').textContent='SENAMHI · '+j.station+' · '+j.distance.toFixed(1)+' km de Pisco · '+new Date(j.time).toLocaleString('es-PE',{timeZone:'America/Lima'})+' · Observación de estación';render()}}catch(e){if(token===seq){data=null;for(const id of ['temp','rh','value'])$(id).textContent='—';$('level').textContent='Sin datos vigentes';$('base').textContent='';$('hero').style.removeProperty('--risk');$('controls').innerHTML='<li>Sin datos vigentes: ingresar medición local y evaluar el frente.</li>';$('status').textContent=e.message;render()}}finally{$('refresh').disabled=false}}
-$('geo').onclick=()=>{if(!navigator.geolocation){$('geoStatus').textContent='Este navegador no permite geolocalización.';return} $('geoStatus').textContent='Solicitando autorización de ubicación…';navigator.geolocation.getCurrentPosition(p=>{gps={lat:p.coords.latitude,lon:p.coords.longitude};$('geoStatus').textContent='GPS autorizado · precisión aproximada '+Math.round(p.coords.accuracy)+' m. Buscando estación cercana…';refresh()},e=>{$('geoStatus').textContent='No se obtuvo GPS ('+e.message+'). Se mantiene Pisco o la medición manual.'},{enableHighAccuracy:false,timeout:12000,maximumAge:300000})};
-$('mode').onclick=()=>{document.querySelector('main').classList.toggle('compact');$('mode').textContent=document.querySelector('main').classList.contains('compact')?'Mostrar detalles':'Ver solo resumen'};
-$('print').onclick=()=>window.print();
-if(new URLSearchParams(location.search).get('resumen')==='1'){document.querySelector('main').classList.add('compact');$('mode').textContent='Mostrar detalles'}
-$('refresh').onclick=refresh;$('sun').onchange=render;$('manual').onclick=()=>{let t=$('mt').valueAsNumber,r=$('mr').valueAsNumber;if(!Number.isFinite(t)||t< -20||t>60||!Number.isFinite(r)||r<0||r>100){alert('Ingrese temperatura y humedad válidas.');return}seq++;manualMode=true;data={t,r};$('status').textContent='Medición ingresada manualmente · '+new Date().toLocaleString('es-PE',{timeZone:'America/Lima'});render()};render();refresh();setInterval(()=>{if(!manualMode&&!$('refresh').disabled)refresh()},900000);</script></body></html>
